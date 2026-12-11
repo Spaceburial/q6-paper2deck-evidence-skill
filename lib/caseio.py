@@ -151,15 +151,37 @@ def _coerce(value, spec):
     return value
 
 
+def _pending(value):
+    return isinstance(value, dict) and value.get("status") == "pending" and value.get("reason") == "not generated yet"
+
+
 def contract_value(name, spec, canonical):
-    """Map known contract semantics; unknown names remain explicitly unresolved."""
-    if name in canonical:
-        return canonical[name]
-    low = name.lower()
-    compact = re.sub(r"[^a-z0-9]", "", low)
+    """Resolve common result/file semantics without treating skeleton placeholders as answers."""
+    compact = re.sub(r"[^a-z0-9]", "", name.lower())
+    description = str((spec or {}).get("description", "")).lower()
+    wants_path = any(token in description for token in ("path", "filename", "file name", "file path", "路径", "文件名"))
+    if compact in ("caseid", "instanceid"):
+        return canonical.get("case_id")
+    if compact in ("status", "casestatus", "completionstatus", "runstatus"):
+        return canonical.get("case_status")
+    if compact in ("deck", "finaldeck", "outputdeck", "slidedeck", "presentationdeck",
+                   "ppt", "pptx", "presentation", "editablepptx", "editablesource",
+                   "editablefile", "pptxpath", "pptxfile", "presentationfile", "deckpath",
+                   "deckfile", "slidefile", "outputpptx"):
+        return canonical.get("editable_source")
+    if compact in ("pdf", "deckpdf", "renderedpdf", "exportedpdf", "outputpdf", "presentationpdf",
+                   "pdfpath", "pdffile", "pdfexport"):
+        return canonical.get("pdf")
+    if compact in ("outputfiles", "resultfiles", "renderedfiles", "exports", "deliverables"):
+        return canonical.get("output_files")
+    if compact in ("artifact", "mainresult", "deliverable"):
+        return canonical.get("artifact")
+    if compact in ("preview", "thumbnail"):
+        previews = canonical.get("previews") or []
+        return previews if expected_type(spec) == "array" else (previews[0] if previews else canonical.get("pdf"))
+    if compact in ("previews", "previewfiles", "pngpreviews"):
+        return canonical.get("previews")
     rules = [
-        (("caseid", "instanceid"), "case_id"),
-        (("editablesource", "editablefile", "pptxpath", "pptxfile", "presentationfile", "deckpath"), "editable_source"),
         (("evidencemap", "evidencemapping", "sourcemapping", "citations"), "evidence"),
         (("slideplan", "pageplan", "slidespec", "slideoutline", "deckoutline"), "outline"),
         (("verificationreport", "validationreport", "checks"), "verification"),
@@ -168,14 +190,35 @@ def contract_value(name, spec, canonical):
         (("uncertainties", "limitations"), "uncertainty"),
         (("renderreport", "renderrecord"), "render"),
         (("templatereport", "layoutmap"), "template"),
-        (("speaker notes", "speakernotes", "notesmapping"), "speaker_notes"),
+        (("speakernotes", "notesmapping"), "speaker_notes"),
+        (("pagegold", "pagegoldstandard", "slidereviewstandard"), "page_gold"),
+        (("runrecord", "reproductionrecord"), "run_record"),
     ]
     for aliases, target in rules:
-        if compact in tuple(re.sub(r"[^a-z0-9]", "", item) for item in aliases):
+        if compact in aliases:
             return canonical.get(target)
+    if wants_path:
+        if "pptx" in compact or "presentation" in compact or "deck" in compact or "editable" in compact:
+            return canonical.get("editable_source")
+        if "pdf" in compact:
+            return canonical.get("pdf")
+        if "evidence" in compact or "citation" in compact:
+            return canonical.get("evidence_map")
+        if "note" in compact:
+            return canonical.get("speaker_notes_path")
+        if "verif" in compact or "validat" in compact or "check" in compact:
+            return canonical.get("verification_report")
+        if "render" in compact or "export" in compact:
+            return canonical.get("render_record")
+        if "template" in compact or "layout" in compact:
+            return canonical.get("layout_map")
+        if "outline" in compact:
+            return canonical.get("outline_path")
+        if "page" in compact or "slide" in compact:
+            return canonical.get("pages_path")
     if "pptx" in compact or ("editable" in compact and "source" in compact):
         return canonical.get("editable_source")
-    if "pdf" in compact and "path" in compact:
+    if "pdf" in compact:
         return canonical.get("pdf")
     if "preview" in compact or "png" in compact:
         return canonical.get("previews")
@@ -197,8 +240,12 @@ def contract_value(name, spec, canonical):
         return canonical.get("render")
     if "template" in compact or "layout" in compact:
         return canonical.get("template")
-    if compact == "status" or compact.endswith("status"):
-        return canonical.get("case_status")
+    if "gain" in compact or "efficiency" in compact or "comparison" in compact:
+        return {"quality": (canonical.get("run", {}).get("gate") or {}).get("metrics", {}),
+                "stages": canonical.get("run", {}).get("stages", {}),
+                "external_comparison": "organizer_controlled_not_run_in_this_script"}
+    if name in canonical and not _pending(canonical[name]):
+        return canonical[name]
     return None
 
 
@@ -206,13 +253,29 @@ def finalize_contract(result, case, overrides=None):
     """Mirror every output_contract root key and report genuinely unknown fields."""
     overrides = overrides or {}
     artifact = result.get("artifact", {})
+    output_files = ([artifact.get("editable_source")] if artifact.get("editable_source") else []) + list(artifact.get("exports") or [])
+    output_files += [name for name in ("outline.json", "pages.json", "speaker_notes.json", "evidence_map.csv",
+                                      "page_gold.json", "layout_map.json", "layout_log.json", "visual_manifest.json",
+                                      "evidence_gate.json", "verification.json", "render_record.json")
+                     if os.path.isfile(os.path.join(result.get("run", {}).get("output_dir", ""), name))]
     canonical = dict(result)
     canonical.update({
         "editable_source": artifact.get("editable_source"),
+        "artifact": artifact,
+        "output_files": output_files,
         "outline": result.get("slides", []),
         "pdf": result.get("render", {}).get("pdf"),
         "previews": result.get("render", {}).get("previews", []),
         "speaker_notes": result.get("speaker_notes", {}),
+        "speaker_notes_path": "speaker_notes.json" if result.get("speaker_notes") else None,
+        "evidence_map": "evidence_map.csv" if result.get("evidence") else None,
+        "page_gold": "page_gold.json" if result.get("slides") else None,
+        "verification_report": "verification.json",
+        "render_record": "render_record.json",
+        "run_record": "run_record.json",
+        "layout_map": "layout_map.json",
+        "outline_path": "outline.json",
+        "pages_path": "pages.json",
         "render": result.get("render", {}),
         "template": result.get("template", {}),
     })

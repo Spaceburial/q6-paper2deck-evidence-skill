@@ -11,6 +11,6 @@ python3 run.py check --case /tmp/paper2deck-example/input/case.json --out /tmp/p
 python3 run.py build --case /tmp/paper2deck-example/input/case.json --out /tmp/paper2deck-example/output
 ```
 
-Expected illustrative interface: `deck.pptx`, `deck.pdf`, `previews/page-01.png` through `page-07.png`, `outline.json`, `evidence_map.csv`, `page_gold.json`, `layout_log.json`, `verification.json`, and `result.json`. Because this example deliberately has no organizer template, `case_status` remains `incomplete` even if all artifact checks pass; it must not claim template compliance.
+Expected illustrative interface: `deck.pptx`, `deck.pdf`, `previews/page-01.png` through `page-07.png`, `outline.json`, `speaker_notes.json`, `evidence_map.csv`, `page_gold.json`, `layout_log.json`, `verification.json`, and `result.json`. Because this example deliberately has no organizer template, `case_status` remains `incomplete` even if all artifact checks pass; it must not claim template compliance.
 
 For a real case, read `/input/task.md` before writing the outline. Set the exact source and template paths, fixed slide count, audience, and time budget from that task and `/input/case.json`; do not copy the synthetic values.

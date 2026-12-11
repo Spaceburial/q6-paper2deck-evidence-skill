@@ -91,19 +91,16 @@ def write_page_ledgers(out_dir, outline):
                               "text": note}
         pages.append({"no": number, "role": slide.get("role"), "title": slide.get("title"),
                       "claim": slide.get("claim") or slide.get("title"),
-                      "bullets": slide.get("bullets") or [],
-                      "bullet_evidence": slide.get("bullet_evidence"), "notes": note,
-                      "evidence": slide.get("evidence") or [], "visual": slide.get("visual") or {"kind": "none"},
-                      "visual_omission_reason": slide.get("visual_omission_reason")})
+                      "bullets": slide.get("bullets") or [], "notes": note,
+                      "evidence": slide.get("evidence") or [], "visual": slide.get("visual") or {"kind": "none"}})
         gold.append({"slide": number, "must_include": [slide.get("title")] + list(slide.get("bullets") or []),
-                     "bullet_evidence": slide.get("bullet_evidence"),
-                     "visual_omission_reason": slide.get("visual_omission_reason"),
                      "source_locators": [{"page": item.get("page"), "kind": item.get("kind"),
                                           "locator": item.get("locator"), "quote": item.get("quote")}
                                          for item in slide.get("evidence") or []],
                      "speaker_note_requirements": ["transition", "emphasis", "qa"],
                      "forbidden_inferences": "No additional numeric values, causal claims, method names, rankings, or conclusions beyond the attached source evidence."})
     write_json(os.path.join(out_dir, "pages.json"), {"slides": pages})
+    write_json(os.path.join(out_dir, "speaker_notes.json"), notes)
     write_json(os.path.join(out_dir, "page_gold.json"), {"synthetic_gold_standard": False,
                "derived_from_current_source_and_outline": True, "slides": gold})
     rows = flatten_evidence(slides)

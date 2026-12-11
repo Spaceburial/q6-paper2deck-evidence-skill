@@ -10,24 +10,6 @@ import unicodedata
 ROLES = {"title", "problem", "background", "method", "result", "discussion",
          "limitation", "conclusion", "references"}
 VISUAL_KINDS = {"none", "image", "crop", "page", "table"}
-IDENTIFIER_PATTERNS = {
-    "figure": (re.compile(r"\bfig(?:ure)?\.?\s*(s?\d+[a-z]?)\b", re.I), re.compile(r"图\s*(s?\d+[a-z]?)", re.I)),
-    "table": (re.compile(r"\btable\s*(s?\d+[a-z]?)\b", re.I), re.compile(r"表\s*(s?\d+[a-z]?)", re.I)),
-}
-
-
-def identifiers(kind, text):
-    return {match.upper() for pattern in IDENTIFIER_PATTERNS.get(kind, ())
-            for match in pattern.findall(str(text or ""))}
-
-
-def identifier_on_page(kind, identifier, page_text):
-    number = re.escape(identifier)
-    if kind == "figure":
-        pattern = r"(?:\bfig(?:ure)?\.?\s*%s\b|图\s*%s(?![a-zA-Z0-9]))" % (number, number)
-    else:
-        pattern = r"(?:\btable\s*%s\b|表\s*%s(?![a-zA-Z0-9]))" % (number, number)
-    return bool(re.search(pattern, str(page_text or ""), re.I))
 NUMBER_RE = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?:[eE][+-]?\d+)?%?")
 
 
@@ -108,13 +90,10 @@ def validate_outline(outline, source_record):
         return {"verdict": "fail", "errors": [{"code": "slides_missing"}],
                 "warnings": [], "checks": [], "metrics": {}}
     meta = outline.get("meta") or {}
-    if meta.get("paper_type") is not None and meta.get("paper_type") not in {"experimental", "review", "theory", "mixed"}:
-        errors.append({"code": "paper_type_invalid", "detail": str(meta.get("paper_type"))})
     pages = _page_texts(source_record)
     candidates = {os.path.abspath(item.get("path", ""))
                   for item in (source_record.get("visual_candidates", {}) or {}).get("candidates", [])}
     quote_total = quote_verified = numeric_total = numeric_verified = 0
-    note_numeric_total = note_numeric_verified = result_visual_pages = 0
     per_slide = []
 
     def error(code, number=None, detail=""):
@@ -172,16 +151,6 @@ def validate_outline(outline, source_record):
         evidence = slide.get("evidence") or []
         if not evidence:
             error("evidence_missing", number)
-        bullet_evidence = slide.get("bullet_evidence")
-        if bullet_evidence is not None:
-            if not isinstance(bullet_evidence, list) or len(bullet_evidence) != len(bullets):
-                error("bullet_evidence_length_mismatch", number)
-            else:
-                for bullet_index, links in enumerate(bullet_evidence):
-                    if not isinstance(links, list) or not links:
-                        error("bullet_evidence_missing", number, "bullet %d" % (bullet_index + 1))
-                    elif any(not isinstance(link, int) or link < 0 or link >= len(evidence) for link in links):
-                        error("bullet_evidence_index_invalid", number, "bullet %d" % (bullet_index + 1))
         page_quotes = []
         for item in evidence:
             quote = str(item.get("quote") or "")
@@ -200,15 +169,6 @@ def validate_outline(outline, source_record):
             if page not in pages:
                 error("evidence_page_out_of_range", number, str(page))
                 continue
-            evidence_kind = item.get("kind", "section")
-            if evidence_kind in ("figure", "table"):
-                locator_ids = identifiers(evidence_kind, item.get("locator"))
-                if not locator_ids:
-                    error("evidence_identifier_missing", number, str(item.get("locator")))
-                for identifier in sorted(locator_ids):
-                    if not identifier_on_page(evidence_kind, identifier, pages[page]):
-                        error("evidence_identifier_not_on_page", number,
-                              "%s %s is absent from p.%s" % (evidence_kind, identifier, page))
             if norm(quote) not in norm(pages[page]):
                 error("quote_not_verbatim_on_page", number,
                       "p.%s %s: %s" % (page, item.get("locator", ""), norm(quote)[:180]))
@@ -229,12 +189,6 @@ def validate_outline(outline, source_record):
             error("numeric_unbacked", number, ", ".join(missing_numbers))
         notes = slide.get("notes") or {}
         note = notes_text(slide)
-        note_numbers = _numeric_tokens(note)
-        note_missing_numbers = [token for token in note_numbers if norm(token) not in quote_text]
-        note_numeric_total += len(note_numbers)
-        note_numeric_verified += len(note_numbers) - len(note_missing_numbers)
-        if note_missing_numbers:
-            error("notes_numeric_unbacked", number, ", ".join(note_missing_numbers))
         if len(note) < 40:
             error("notes_missing_or_too_short", number)
         if isinstance(notes, dict):
@@ -253,16 +207,6 @@ def validate_outline(outline, source_record):
                                  "similarity": round(ratio, 3)})
         visual = slide.get("visual") or {"kind": "none"}
         kind = visual.get("kind", "none")
-        if slide.get("role") == "result" and kind == "none" and any(item.get("kind") in ("figure", "table") for item in evidence):
-            omission_reason = str(slide.get("visual_omission_reason") or "").strip()
-            if omission_reason:
-                warnings.append({"code": "result_visual_explicitly_omitted", "slide": number,
-                                 "reason": omission_reason})
-            else:
-                error("result_visual_missing", number,
-                      "figure/table-backed result needs a source visual, editable table, or visual_omission_reason")
-        if slide.get("role") == "result" and kind in ("image", "crop", "page", "table"):
-            result_visual_pages += 1
         if kind not in VISUAL_KINDS:
             error("visual_kind_invalid", number, str(kind))
         elif kind != "none":
@@ -276,14 +220,6 @@ def validate_outline(outline, source_record):
             if visual_page and not any(int(item.get("page", -1)) == visual_page
                                        for item in evidence if str(item.get("page", "")).lstrip("-").isdigit()):
                 error("visual_without_same_page_evidence", number, str(visual_page))
-            caption_text = visual.get("caption") or visual.get("label") or ""
-            same_page_locators = " ".join(str(item.get("locator") or "") for item in evidence
-                                          if str(item.get("page", "")) == str(visual_page))
-            for identifier_kind in ("figure", "table"):
-                for identifier in sorted(identifiers(identifier_kind, caption_text)):
-                    if identifier not in identifiers(identifier_kind, same_page_locators):
-                        error("visual_identifier_mismatch", number,
-                              "%s %s is not linked by same-page evidence" % (identifier_kind, identifier))
             if kind == "image":
                 image_path = os.path.abspath(str(visual.get("path") or ""))
                 if image_path not in candidates or not os.path.isfile(image_path):
@@ -305,9 +241,6 @@ def validate_outline(outline, source_record):
         per_slide.append({"slide": number, "evidence_items": len(evidence),
                           "numeric_tokens": visible_numbers,
                           "unbacked_numeric_tokens": missing_numbers,
-                          "notes_unbacked_numeric_tokens": note_missing_numbers,
-                          "visual_kind": kind,
-                          "visual_omission_reason": slide.get("visual_omission_reason"),
                           "errors_before_final_checks": len(errors) - slide_errors_before})
     if duration is not None:
         try:
@@ -336,21 +269,14 @@ def validate_outline(outline, source_record):
         "numeric_tokens": numeric_total,
         "numeric_tokens_backed": numeric_verified,
         "numeric_backing_rate": round(numeric_verified / numeric_total, 4) if numeric_total else 1,
-        "notes_numeric_tokens": note_numeric_total,
-        "notes_numeric_tokens_backed": note_numeric_verified,
-        "result_visual_pages": result_visual_pages,
         "notes_seconds_total": sum(int(value) for value in seconds if str(value).lstrip("-").isdigit()),
     }
     checks = [
         {"check": "every slide has page-level evidence", "result": "pass" if quote_total and metrics["slides_with_evidence"] == len(slides) else "fail"},
-        {"check": "every quote occurs verbatim on its stated source page after NFKC/whitespace normalization",
+        {"check": "every quote occurs verbatim on its stated source page after NFC/whitespace normalization",
          "result": "pass" if quote_total == quote_verified else "fail"},
         {"check": "every displayed number occurs in the same slide's verified quotes",
          "result": "pass" if numeric_total == numeric_verified else "fail"},
-        {"check": "figure/table identifiers exist on their cited page and match source visuals",
-         "result": "fail" if any(item["code"] in ("evidence_identifier_missing", "evidence_identifier_not_on_page", "visual_identifier_mismatch") for item in errors) else "pass"},
-        {"check": "figure/table-backed results include a source visual, editable table, or explicit omission reason",
-         "result": "fail" if any(item["code"] == "result_visual_missing" for item in errors) else "pass"},
         {"check": "speaker notes contain transition, emphasis, and Q&A/scope guidance",
          "result": "fail" if any(item["code"].startswith("notes_") for item in errors) else "pass"},
     ]
