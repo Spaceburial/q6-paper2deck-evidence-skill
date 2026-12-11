@@ -1,6 +1,7 @@
 {
   "meta": {
     "source": "paper.txt",
+    "paper_type": "experimental",
     "template": null,
     "slide_count": 7,
     "duration_seconds": 420,
@@ -42,6 +43,7 @@
       "title": "Illustrative accuracy reaches 72.0%",
       "claim": "The source reports a difference between demonstration and baseline accuracy.",
       "bullets": ["Accuracy reached 72.0%, compared with 61.0% for the baseline.", "Table 1 reports accuracy on the illustrative dataset."],
+      "visual_omission_reason": "The synthetic text-only example supplies summary sentences but no real table image or table cells.",
       "evidence": [{"source": "paper.txt", "page": 4, "kind": "table", "locator": "Table 1", "quote": "Accuracy reached 72.0%, compared with 61.0% for the baseline.\nTable 1 reports accuracy on the illustrative dataset."}],
       "notes": {"seconds": 60, "transition": "Next separate accuracy from the second reported metric.", "emphasis": "Read the values as synthetic example data and keep Table 1 attached to this result.", "qa": "If asked for significance testing, state that this minimal source does not report it."}
     },
@@ -51,6 +53,7 @@
       "title": "Precision is reported separately",
       "claim": "The illustrative precision result has its own table and source page.",
       "bullets": ["Precision increased from 70.0% to 78.0% on the illustrative dataset.", "Table 2 keeps this metric separate from accuracy."],
+      "visual_omission_reason": "The synthetic text-only example supplies summary sentences but no real table image or table cells.",
       "evidence": [{"source": "paper.txt", "page": 5, "kind": "table", "locator": "Table 2", "quote": "Precision increased from 70.0% to 78.0% on the illustrative dataset.\nTable 2 reports precision for the baseline and demonstration method."}],
       "notes": {"seconds": 60, "transition": "After the two metric-specific results, turn to what the example cannot establish.", "emphasis": "Do not merge precision and accuracy into a single composite claim.", "qa": "If asked for the full table, explain that this minimal example supplies only the quoted summary."}
     },

@@ -20,11 +20,11 @@ from lib.evidence import flatten_evidence, validate_outline
 from lib.export import export_deck
 from lib.ooxml import (build_from_template, create_fallback_template, inspect_template,
                        public_layout_map)
-from lib.pdf_source import prepare_source, probe_environment
+from lib.pdf_source import prepare_source, probe_environment, sha256
 from lib.requirements import extract_requirements
 from lib.verify import verify_deck
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 def default_work(out_dir):
@@ -127,6 +127,7 @@ def check(args):
     started = time.monotonic()
     _, source_record, result = load_for_stage(args)
     outline = read_outline(args.outline)
+    result.setdefault("run", {})["outline_sha256"] = sha256(args.outline)
     gate = validate_outline(outline, source_record)
     write_json(os.path.join(args.out, "evidence_gate.json"), gate)
     result["slides"] = outline.get("slides", [])
@@ -145,6 +146,7 @@ def build(args):
     total_started = time.monotonic()
     case, source_record, result = load_for_stage(args)
     outline = read_outline(args.outline)
+    result.setdefault("run", {})["outline_sha256"] = sha256(args.outline)
     gate = validate_outline(outline, source_record)
     write_json(os.path.join(args.out, "evidence_gate.json"), gate)
     result["slides"] = outline.get("slides", [])
@@ -249,7 +251,9 @@ def build(args):
                   "commands": ["python3 run.py prepare --case /input/case.json --out /app/output",
                                "python3 run.py check --case /input/case.json --out /app/output --outline /app/work/outline.json",
                                "python3 run.py build --case /input/case.json --out /app/output --outline /app/work/outline.json"],
-                  "source_sha256": source_record.get("source_sha256"), "template_used": template_path,
+                  "source_sha256": source_record.get("source_sha256"),
+                  "outline_sha256": result["run"].get("outline_sha256"),
+                  "template_used": template_path, "environment_probe": "probe.json",
                   "stages": result["run"].get("stages"), "render_status": render.get("status")}
     write_json(os.path.join(args.out, "run_record.json"), run_record)
     print(json.dumps({"stage": "build", "case_status": result["case_status"],

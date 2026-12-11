@@ -45,11 +45,19 @@ def probe_environment(out_path=None):
         commands[name] = shutil.which(name)
     modules = {name: importlib.util.find_spec(name) is not None
                for name in ("pptx", "fitz", "PIL", "fontTools", "cairosvg")}
+    versions = {}
+    for name, arguments in (("pdftotext", ["-v"]), ("pdfinfo", ["-v"]), ("pdftoppm", ["-v"]),
+                            ("pdftohtml", ["-v"]), ("pdffonts", ["-v"]),
+                            ("libreoffice", ["--version"]), ("fc-list", ["--version"])):
+        if commands.get(name):
+            reply = run_command([commands[name]] + arguments, timeout=8)
+            output = (reply["stdout"] + "\n" + reply["stderr"]).strip()
+            versions[name] = output.splitlines()[0] if output else "unknown"
     fonts = []
     if commands["fc-list"]:
         reply = run_command([commands["fc-list"], ":lang=zh", "family", "file"], timeout=10)
         fonts = sorted(set(line.strip() for line in reply["stdout"].splitlines() if line.strip()))[:40]
-    probe = {"python": sys.version.split()[0], "commands": commands,
+    probe = {"python": sys.version.split()[0], "commands": commands, "versions": versions,
              "optional_modules": modules, "chinese_fonts": fonts,
              "runtime_policy": "required implementation uses Python standard library and external PDF/Office commands only"}
     if out_path:
