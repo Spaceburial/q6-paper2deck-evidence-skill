@@ -1,0 +1,32 @@
+===== PAGE 1 =====
+Synthetic Example Paper: A Constraint-Guided Demonstration Method
+Example Author and Example Collaborator
+Abstract
+The demonstration method uses explicit evidence and layout gates.
+The method is illustrated with synthetic data and is not an official case result.
+===== PAGE 2 =====
+Introduction
+Baseline accuracy was 61.0% on the illustrative dataset.
+Existing demonstration pipelines lack explicit constraint checks.
+The research question is whether explicit gates expose unsupported changes.
+===== PAGE 3 =====
+Method
+The demonstration method applies an evidence gate before a layout gate.
+The illustrative dataset contains 120 synthetic examples.
+Figure 1 shows the two-stage demonstration process.
+===== PAGE 4 =====
+Results for accuracy
+Accuracy reached 72.0%, compared with 61.0% for the baseline.
+Table 1 reports accuracy on the illustrative dataset.
+===== PAGE 5 =====
+Results for precision
+Precision increased from 70.0% to 78.0% on the illustrative dataset.
+Table 2 reports precision for the baseline and demonstration method.
+===== PAGE 6 =====
+Limitations
+Only one illustrative dataset was evaluated.
+The example does not establish performance on real papers.
+===== PAGE 7 =====
+Conclusion
+The demonstration shows how explicit gates expose unsupported changes.
+The synthetic example separates source verification from visual presentation.

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evidence-gated academic deck outline",
+  "type": "object",
+  "required": ["meta", "slides"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["source", "slide_count"],
+      "properties": {
+        "source": {"type": "string"},
+        "template": {"type": ["string", "null"]},
+        "slide_count": {"type": "integer", "minimum": 1},
+        "duration_seconds": {"type": "integer", "minimum": 1},
+        "audience": {"type": "string"},
+        "language": {"type": "string"},
+        "preserve_existing_slides": {"type": "boolean"},
+        "contract_fields": {"type": "object", "description": "Optional exact output_contract key values; use only after reading case.json."}
+      }
+    },
+    "slides": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["no", "role", "title", "claim", "bullets", "evidence", "notes"],
+        "properties": {
+          "no": {"type": "integer", "minimum": 1},
+          "role": {"enum": ["title", "problem", "background", "method", "result", "discussion", "limitation", "conclusion", "references"]},
+          "title": {"type": "string", "description": "Short page-level claim, not a section label."},
+          "claim": {"type": "string", "description": "One scoped claim supported by this page's evidence."},
+          "subtitle": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+          "bullets": {"type": "array", "maxItems": 5, "items": {"type": "string"}},
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["page", "kind", "locator", "quote"],
+              "properties": {
+                "claim": {"type": "string"},
+                "source": {"type": "string", "description": "Primary source basename."},
+                "page": {"type": "integer", "minimum": 1},
+                "kind": {"enum": ["section", "figure", "table", "quote", "equation", "data"]},
+                "locator": {"type": "string", "description": "Exact section, Figure, Table, equation, or data locator."},
+                "quote": {"type": "string", "minLength": 8, "description": "Contiguous verbatim text copied from the stated extracted source page."}
+              }
+            }
+          },
+          "visual": {
+            "type": "object",
+            "properties": {
+              "kind": {"enum": ["none", "image", "crop", "page", "table"]},
+              "page": {"type": "integer", "minimum": 1},
+              "path": {"type": "string", "description": "For image only: exact candidate path in source.json."},
+              "crop": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "Normalized [x,y,width,height] on the original PDF page."},
+              "label": {"type": "string"},
+              "caption": {"type": "string", "description": "Original figure/table identifier and concise caption; never relabel a schematic as data."}
+            }
+          },
+          "table": {"type": "object", "properties": {"rows": {"type": "array", "items": {"type": "array", "items": {"type": ["string", "number"]}}}}},
+          "notes": {
+            "type": "object",
+            "required": ["seconds", "transition", "emphasis", "qa"],
+            "properties": {
+              "seconds": {"type": "integer", "minimum": 1},
+              "transition": {"type": "string"},
+              "emphasis": {"type": "string"},
+              "qa": {"type": "string", "description": "Anticipated question, boundary, or supplementary evidence; do not repeat bullets."},
+              "detail": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "source": "paper.txt",
+    "template": null,
+    "slide_count": 7,
+    "duration_seconds": 420,
+    "audience": "Synthetic methods demonstration",
+    "language": "en"
+  },
+  "slides": [
+    {
+      "no": 1,
+      "role": "title",
+      "title": "Evidence before layout",
+      "claim": "Explicit evidence and layout gates organize this synthetic example.",
+      "subtitle": ["Synthetic example only — not an official case result"],
+      "bullets": [],
+      "evidence": [{"source": "paper.txt", "page": 1, "kind": "section", "locator": "Abstract", "quote": "The demonstration method uses explicit evidence and layout gates."}],
+      "notes": {"seconds": 60, "transition": "Open by defining the two constraints used throughout the demonstration.", "emphasis": "This is a synthetic interface example, not a scientific claim about a real system.", "qa": "If asked about validity, point to the explicit synthetic-data limitation."}
+    },
+    {
+      "no": 2,
+      "role": "problem",
+      "title": "Unsupported changes motivate explicit gates",
+      "claim": "The example asks whether gates expose unsupported changes.",
+      "bullets": ["Baseline accuracy was 61.0% on the illustrative dataset.", "Existing demonstration pipelines lack explicit constraint checks."],
+      "evidence": [{"source": "paper.txt", "page": 2, "kind": "section", "locator": "Introduction", "quote": "Baseline accuracy was 61.0% on the illustrative dataset.\nExisting demonstration pipelines lack explicit constraint checks.\nThe research question is whether explicit gates expose unsupported changes."}],
+      "notes": {"seconds": 60, "transition": "Move from the motivating gap to the proposed processing order.", "emphasis": "Frame accuracy as illustrative input rather than an independently validated finding.", "qa": "If asked why gates are needed, distinguish factual verification from layout verification."}
+    },
+    {
+      "no": 3,
+      "role": "method",
+      "title": "Evidence checking precedes layout checking",
+      "claim": "The method orders the two gates rather than combining them.",
+      "bullets": ["The illustrative dataset contains 120 synthetic examples.", "Figure 1 shows the two-stage demonstration process."],
+      "evidence": [{"source": "paper.txt", "page": 3, "kind": "section", "locator": "Method and Fig. 1", "quote": "The demonstration method applies an evidence gate before a layout gate.\nThe illustrative dataset contains 120 synthetic examples.\nFigure 1 shows the two-stage demonstration process."}],
+      "notes": {"seconds": 60, "transition": "With the processing order established, inspect the first illustrative outcome.", "emphasis": "The gate order prevents layout success from being mistaken for factual support.", "qa": "If asked about Figure 1, describe it only as the process figure stated in the source."}
+    },
+    {
+      "no": 4,
+      "role": "result",
+      "title": "Illustrative accuracy reaches 72.0%",
+      "claim": "The source reports a difference between demonstration and baseline accuracy.",
+      "bullets": ["Accuracy reached 72.0%, compared with 61.0% for the baseline.", "Table 1 reports accuracy on the illustrative dataset."],
+      "evidence": [{"source": "paper.txt", "page": 4, "kind": "table", "locator": "Table 1", "quote": "Accuracy reached 72.0%, compared with 61.0% for the baseline.\nTable 1 reports accuracy on the illustrative dataset."}],
+      "notes": {"seconds": 60, "transition": "Next separate accuracy from the second reported metric.", "emphasis": "Read the values as synthetic example data and keep Table 1 attached to this result.", "qa": "If asked for significance testing, state that this minimal source does not report it."}
+    },
+    {
+      "no": 5,
+      "role": "result",
+      "title": "Precision is reported separately",
+      "claim": "The illustrative precision result has its own table and source page.",
+      "bullets": ["Precision increased from 70.0% to 78.0% on the illustrative dataset.", "Table 2 keeps this metric separate from accuracy."],
+      "evidence": [{"source": "paper.txt", "page": 5, "kind": "table", "locator": "Table 2", "quote": "Precision increased from 70.0% to 78.0% on the illustrative dataset.\nTable 2 reports precision for the baseline and demonstration method."}],
+      "notes": {"seconds": 60, "transition": "After the two metric-specific results, turn to what the example cannot establish.", "emphasis": "Do not merge precision and accuracy into a single composite claim.", "qa": "If asked for the full table, explain that this minimal example supplies only the quoted summary."}
+    },
+    {
+      "no": 6,
+      "role": "limitation",
+      "title": "One illustrative dataset bounds the conclusion",
+      "claim": "The example does not establish real-paper performance.",
+      "bullets": ["Only one illustrative dataset was evaluated.", "The example does not establish performance on real papers."],
+      "evidence": [{"source": "paper.txt", "page": 6, "kind": "section", "locator": "Limitations", "quote": "Only one illustrative dataset was evaluated.\nThe example does not establish performance on real papers."}],
+      "notes": {"seconds": 60, "transition": "Close by narrowing the conclusion to the demonstrated mechanism.", "emphasis": "Keep the source-stated scope limit visible rather than adding speculative limitations.", "qa": "If asked about deployment, identify real-paper evaluation as unresolved."}
+    },
+    {
+      "no": 7,
+      "role": "conclusion",
+      "title": "Gates expose unsupported changes",
+      "claim": "The example separates source verification from visual presentation.",
+      "bullets": ["The demonstration shows how explicit gates expose unsupported changes.", "The synthetic example separates source verification from visual presentation."],
+      "evidence": [{"source": "paper.txt", "page": 7, "kind": "section", "locator": "Conclusion", "quote": "The demonstration shows how explicit gates expose unsupported changes.\nThe synthetic example separates source verification from visual presentation."}],
+      "notes": {"seconds": 60, "transition": "End on the reproducible distinction between factual support and visual assembly.", "emphasis": "The conclusion is limited to exposing changes in this synthetic workflow.", "qa": "For follow-up, propose real-source testing without claiming that it has already occurred."}
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "case_id": "synthetic-example-not-an-official-case",
+  "output_contract": {
+    "type": "object",
+    "properties": {
+      "editable_source": {"type": "string", "description": "Editable PPTX filename"},
+      "slides": {"type": "array", "description": "Full page-level slide records"},
+      "evidence": {"type": "array", "description": "Page-level quote evidence"},
+      "verification": {"type": "array", "description": "Executed checks"}
+    }
+  }
+}
